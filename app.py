@@ -33,7 +33,7 @@ except ImportError:
 import board
 import keyparse
 import store
-from omr import scan, evaluate, read_header, pick_shift, validate_omr, images_from_zip, is_zip, MAX_FILE
+from omr import scan, evaluate, read_header, read_header_generic, pick_shift, validate_omr, images_from_zip, is_zip, MAX_FILE
 
 st.set_page_config(page_title="OMR Result Checker created by Gajendra Verma", page_icon="📝", layout="centered")
 
@@ -348,6 +348,11 @@ def cached_header(img):
     return read_header(img)
 
 
+@st.cache_data(show_spinner=False, max_entries=30)
+def cached_header_generic(img):
+    return read_header_generic(img)
+
+
 # ------------------------------------------------------------ scorecard
 def make_scorecard(name, cid, shift, cat, r, rk):
     """Scorecard ki PNG image (bytes)."""
@@ -502,6 +507,16 @@ def handle_upload(up, name_in, cat_in, keys):
     img_id = hashlib.md5(img).hexdigest()[:12]
 
     shift = pick_shift(hd, list(keys.keys()), alias_map(keys))
+    if shift is None or not cand_id or not ocr_name:
+        # fixed hisson se kuch na mila: poora header padhkar doosra tareeka
+        gen = cached_header_generic(img)
+        if not cand_id and gen["cand_id"]:
+            cand_id = gen["cand_id"]
+        if not ocr_name and gen["name"]:
+            ocr_name = gen["name"]
+            name = ocr_name
+        if shift is None and gen["titles"]:
+            shift = pick_shift({"l1": gen["titles"], "l2": []}, list(keys.keys()), alias_map(keys))
     manual = False
     if shift is None:
         manual = True
@@ -570,6 +585,13 @@ def handle_upload(up, name_in, cat_in, keys):
                     keep_proof(img, img_id)
             elif saved[sig] == "error":
                 cn["failed_saves"] += 1
+        if saved.get(sig) == "error":
+            # agli baar (kisi bhi button/dabane par) dobara koshish hogi
+            del saved[sig]
+            st.warning(
+                "Abhi aapka result Sheet mein save nahi ho paya (server vyast tha). Rank mein judne ke liye "
+                "1 minute baad page refresh karke wahi image dobara upload karein."
+            )
         if id_ok:
             own = board.make_record(ocr_name or name, cand_id, shift, r["score"], cat, img_id, src)
         else:

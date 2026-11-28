@@ -17,6 +17,10 @@ os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 TITLE_VARIANTS = [(t, k) for t in (110, 130, 150) for k in (3, 4, 6)]
 AUTO_VARIANTS = [("otsu", 3), ("otsu", 4), ("otsu", 6)]
 ID_CFG = "--psm 7 -c tessedit_char_whitelist=0123456789"
+# Doosra layout: title ek hi line mein (upar-neeche beech mein) aur naam daayein, neeche, title se chipka hua.
+ONE_VARIANTS = [(110, 3), (130, 4), (150, 4), (130, 6)]
+ONE_BOX = (30, 14, 330, 46)
+NAME_BOX_RIGHT = (245, 34, 425, 52)
 
 
 def _prep(img, s, box, thr, k):
@@ -50,7 +54,8 @@ def _ocr_job(job):
 
 def _clean_name(t):
     t = re.sub(r"[^A-Za-z .'-]", " ", t)
-    toks = t.split()
+    toks = [w.strip("'-.") for w in t.split()]
+    toks = [w for w in toks if w]
     while len(toks) > 2 and len(toks[-1]) <= 2:
         toks.pop()
     return " ".join(toks).title()
@@ -84,6 +89,10 @@ def read_header(data):
             jobs.append((img, s, (335, 0, 425, 31), ID_CFG, thr, k))
         for thr, k in AUTO_VARIANTS:
             jobs.append((img, s, (75, 31, 425, 62), "--psm 7", thr, k))
+        for thr, k in ONE_VARIANTS:
+            jobs.append((img, s, ONE_BOX, "--psm 7", thr, k))
+        for thr, k in AUTO_VARIANTS:
+            jobs.append((img, s, NAME_BOX_RIGHT, "--psm 7", thr, k))
         with ThreadPoolExecutor(max_workers=4) as ex:
             res = list(ex.map(_ocr_job, jobs))
     except Exception:
@@ -93,19 +102,129 @@ def read_header(data):
     l1 = res[:n]
     l2 = res[n:2 * n]
     ids = [re.sub(r"\D", "", t) for t in res[2 * n:2 * n + m]]
-    names = [_clean_name(t) for t in res[2 * n + m:]]
-    out["l1"] = l1
+    names = [_clean_name(t) for t in res[2 * n + m:2 * n + 2 * m]]
+    one = res[2 * n + 2 * m:2 * n + 2 * m + len(ONE_VARIANTS)]
+    names_r = [_clean_name(t) for t in res[2 * n + 2 * m + len(ONE_VARIANTS):]]
+    single = sum(1 for t in one if re.search(r"20\d\d", t)) >= 2
+    out["l1"] = l1 + [t for t in one if t]
     out["l2"] = l2
     out["shift_text"] = (_most_common(l1) + " " + _most_common(l2)).strip()
     out["shift_alt"] = out["shift_text"]
     good_ids = [x for x in ids if 8 <= len(x) <= 10]
     out["cand_id"] = _most_common(good_ids)
     good_names = [x for x in names if len(x) >= 3]
+    best = Counter(good_names).most_common(1)
+    if single:
+        good_r = [x for x in names_r if len(x) >= 3]
+        top_r = Counter(good_r).most_common(1)
+        if top_r and top_r[0][1] >= 2:
+            good_names = good_r
     out["name"] = _most_common(good_names)
     return out
 
 
+# ---------------------------------------------------------------- doosra tareeka (jab fixed hisse fail hon)
+GEN_VARIANTS = [(130, 11), ("otsu", 11), ("otsu", 6), (130, 6)]
+_TITLE_WORDS = {"station", "master", "goods", "train", "manager", "oct", "october", "nov", "november", "sep",
+                "september", "dec", "december", "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug",
+                "cancel", "submit", "answers", "signature", "attempted", "not", "marked", "review", "for"}
+
+
+def _gen_words(job):
+    """Poore header ko ek saath padhkar [(text, x, y)] deta hai (482 px width ke hisaab se)."""
+    import pytesseract
+
+    img, thr, psm = job
+    try:
+        s = img.shape[1] / 482.0
+        c = img[0:int(66 * s), :]
+        z = 4
+        m = c.min(axis=2)
+        m = cv2.resize(m, None, fx=z / s, fy=z / s, interpolation=cv2.INTER_CUBIC)
+        if thr == "otsu":
+            _, b = cv2.threshold(m, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        else:
+            _, b = cv2.threshold(m, thr, 255, cv2.THRESH_BINARY)
+        b = cv2.copyMakeBorder(cv2.bitwise_not(b), 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255)
+        d = pytesseract.image_to_data(b, config="--psm %d" % psm, output_type=pytesseract.Output.DICT)
+        out = []
+        for i, t in enumerate(d["text"]):
+            t = t.strip()
+            if t and float(d["conf"][i]) >= 0:
+                out.append((t, (d["left"][i] - 20) / z, (d["top"][i] - 20) / z))
+        return out
+    except Exception:
+        return []
+
+
+def _gen_parse(words):
+    """Ek padhe hue words ki list se: ID, title ke kai ummeedwar text, naam."""
+    ids = [re.sub(r"\D", "", t) for t, x, y in words if len(re.sub(r"\D", "", t)) in (8, 9, 10) and sum(ch.isdigit() for ch in t) >= len(t) - 1]
+    if not words:
+        return "", [], ""
+    ws = sorted(words, key=lambda w: (round(w[2] / 9), w[1]))
+    year = next(((n, w) for n, w in enumerate(ws) if re.match(r"^20\d{1,2}\W?$", w[0])), None)
+    titles = []
+    name_ws = []
+    if year is not None:
+        n, yw = year
+        line = [w for w in ws if abs(w[2] - yw[2]) <= 8 and w[1] <= yw[1]]
+        line = [w for w in line if not re.fullmatch(r"\d{8,10}", w[0])]
+        base = " ".join(w[0] for w in sorted(line, key=lambda w: w[1]))
+        nxt_same = [w for w in ws if abs(w[2] - yw[2]) <= 8 and w[1] > yw[1] and len(w[0]) <= 3 and w[1] < yw[1] + 60]
+        nxt_low = [w for w in ws if 12 < w[2] - yw[2] < 40 and w[1] < 260 and len(w[0]) <= 3]
+        a = " ".join(w[0] for w in sorted(nxt_same, key=lambda w: w[1])[:1])
+        b = " ".join(w[0] for w in sorted(nxt_low, key=lambda w: w[1]))
+        for extra in ("", a, b, (a + " " + b).strip()):
+            titles.append((base + " " + extra).strip())
+        name_ws = [w for w in ws if w[2] >= yw[2] - 8 and w[1] > yw[1] + 20 and not (abs(w[2] - yw[2]) <= 8 and w[1] <= yw[1] + 60 and len(w[0]) <= 3)]
+    else:
+        name_ws = [w for w in ws if w[2] > 30]
+    cand = []
+    for t, x, y in name_ws:
+        w = re.sub(r"[^A-Za-z'-]", "", t).strip("'-")
+        if len(w) >= 3 and w.lower() not in _TITLE_WORDS and not re.search(r"\d", t):
+            cand.append(w)
+    return (Counter(ids).most_common(1)[0][0] if ids else ""), titles, " ".join(cand).title() if len(cand) >= 2 else ""
+
+
+def read_header_generic(data):
+    """Jab fixed hisse kaam na karein: poora header padhkar ID, shift ke texts aur naam dhundhta hai.
+    Returns {cand_id, name, titles[]}. Fail hone par sab khali."""
+    out = {"cand_id": "", "name": "", "titles": []}
+    try:
+        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            return out
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            runs = list(ex.map(_gen_words, [(img, t, p) for t, p in GEN_VARIANTS]))
+    except Exception:
+        return out
+    ids, names, titles = [], [], []
+    for n, words in enumerate(runs):
+        i, t, nm = _gen_parse(words)
+        if i:
+            ids.append(i)
+        if nm and GEN_VARIANTS[n][0] == "otsu":      # naam ke liye Otsu wali padhaai zyada bharosemand
+            names.append(nm)
+        titles += [x for x in t if x]
+    out["cand_id"] = _most_common(ids)
+    top = Counter(names).most_common(1)
+    out["name"] = top[0][0] if top and top[0][1] >= 2 else ""      # do baar ek hi naam na mile to typed naam chalega
+    out["titles"] = titles
+    return out
+
+
+_MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
+
+
+def _canon(t):
+    """'5 October 2026' aur '05 Oct 2026' ko ek jaisa bana deta hai."""
+    return re.sub(r"\b0*(\d{1,2})\s*(" + _MONTHS + r")[a-z]*\.?\s*(\d{4})", r"\1 \2 \3", str(t), flags=re.I)
+
+
 def _norm(t):
+    t = _canon(t)
     t = re.sub(r"[^A-Z0-9]", "", t.upper().replace("$", "S"))
     return t.replace("0", "O").replace("I", "1").replace("L", "1")
 
