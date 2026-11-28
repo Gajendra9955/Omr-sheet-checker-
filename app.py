@@ -399,7 +399,7 @@ def make_scorecard(name, cid, shift, cat, r, rk):
     if rk:
         d.text((36, y), "RANK", fill="black", font=font(26, True))
         y += 42
-        lines = [("In my shift", rk.get("shift")), ("In my shift (" + cat + ")", rk.get("shift_cat")),
+        lines = [("In my shift", rk.get("shift")),
                  ("In whole exam", rk.get("exam")), ("In whole exam (" + cat + ")", rk.get("exam_cat"))]
         for lab, v in lines:
             if v:
@@ -440,7 +440,6 @@ def show_ranks(groups, own, uid):
     cat = own["cat"]
     a, b = st.columns(2)
     a.metric("Meri shift: overall", fmt_rank(rk["shift"]))
-    b.metric("Meri shift: " + (cat or "category"), fmt_rank(rk["shift_cat"]))
     c, d = st.columns(2)
     c.metric("Poora exam: overall", fmt_rank(rk["exam"]))
     d.metric("Poora exam: " + (cat or "category"), fmt_rank(rk["exam_cat"]))
