@@ -46,6 +46,12 @@ PLACEHOLDER_SHIFT = "-- Shift chunein --"
 NOTICE = ("दिखाई गई रैंक और रिजल्ट अनुमानित है यह कोई आधिकारिक नहीं है, दिखाई गई रैंक इस ऐप में चेक किए गए कैंडिडेट के बीच में है")
 
 
+# ------------------------------------------------------------ RANK / DASHBOARD ka switch
+# False = candidate ko rank aur dashboard nahi dikhte (result Sheet mein save hota rahega).
+# Dobara chalu karne ke liye False ko True kar dein (ya Secrets mein SHOW_RANK = "1" likhein).
+SHOW_RANK = False
+
+
 # ------------------------------------------------------------ secrets, Sheet
 def get_secret(name):
     v = os.environ.get(name, "")
@@ -55,6 +61,10 @@ def get_secret(name):
         return str(st.secrets[name])
     except Exception:
         return ""
+
+
+if get_secret("SHOW_RANK") == "1":
+    SHOW_RANK = True
 
 
 @st.cache_resource
@@ -399,7 +409,7 @@ def make_scorecard(name, cid, shift, cat, r, rk):
     if rk:
         d.text((36, y), "RANK", fill="black", font=font(26, True))
         y += 42
-        lines = [("In my shift", rk.get("shift")),
+        lines = [("In my shift", rk.get("shift")), ("In my shift (" + cat + ")", rk.get("shift_cat")),
                  ("In whole exam", rk.get("exam")), ("In whole exam (" + cat + ")", rk.get("exam_cat"))]
         for lab, v in lines:
             if v:
@@ -600,7 +610,7 @@ def handle_upload(up, name_in, cat_in, keys):
             )
 
     rk = None
-    if own is not None:
+    if own is not None and SHOW_RANK:
         data_all = get_data()
         if data_all is not None:
             rk = show_ranks(data_all["groups"], own, "res_")
@@ -663,7 +673,8 @@ with tab_c:
         st.caption(NOTICE)
         if up is not None:
             handle_upload(up, name_in, cat_in, keys)
-        lookup_box()
+        if SHOW_RANK:
+            lookup_box()
 
 # --------------------------------------------------------------------- Admin
 if not is_admin:
