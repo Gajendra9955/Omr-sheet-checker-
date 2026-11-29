@@ -43,7 +43,7 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 IST = timezone(timedelta(hours=5, minutes=30))
 PLACEHOLDER_CAT = "-- Category chunein --"
 PLACEHOLDER_SHIFT = "-- Shift chunein --"
-NOTICE = ("दिखाई गई रैंक और रिजल्ट अनुमानित है यह कोई आधिकारिक नहीं है, दिखाई गई रैंक इस ऐप में चेक किए गए कैंडिडेट के बीच में है")
+NOTICE = ("दिखाया गया स्कोर गलत भी हो सकता है स्वयं से भी चेक कर लें")
 
 
 # ------------------------------------------------------------ RANK / DASHBOARD ka switch
