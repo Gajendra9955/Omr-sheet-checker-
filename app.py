@@ -49,7 +49,7 @@ NOTICE = ("दिखाया गया स्कोर गलत भी हो 
 # ------------------------------------------------------------ RANK / DASHBOARD ka switch
 # False = candidate ko rank aur dashboard nahi dikhte (result Sheet mein save hota rahega).
 # Dobara chalu karne ke liye False ko True kar dein (ya Secrets mein SHOW_RANK = "1" likhein).
-SHOW_RANK = False
+SHOW_RANK = True
 
 
 # ------------------------------------------------------------ secrets, Sheet
