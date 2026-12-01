@@ -652,7 +652,7 @@ def lookup_box():
         show_ranks(data_all["groups"], rec, "lk_")
 
 
-st.title("📝 OMR Result Checker")
+st.title("📝 OMR Sheet Score Checker")
 st.caption("Created by Gajendra Verma")
 # Admin tab sirf tab dikhta hai jab app ke link ke aakhir mein ?admin=1 lagaya ho
 is_admin = st.query_params.get("admin", "") == "1"
