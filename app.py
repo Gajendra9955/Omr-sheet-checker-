@@ -35,7 +35,7 @@ import keyparse
 import store
 from omr import scan, evaluate, read_header, read_header_generic, pick_shift, validate_omr, images_from_zip, is_zip, MAX_FILE
 
-st.set_page_config(page_title="OMR Sheet Marks Calculator created by Gajendra Verma", page_icon="📝", layout="centered")
+st.set_page_config(page_title="OMR Result Checker created by Gajendra Verma", page_icon="📝", layout="centered")
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 KEYFILE = os.path.join(BASE, "keys.json")
@@ -43,7 +43,7 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 IST = timezone(timedelta(hours=5, minutes=30))
 PLACEHOLDER_CAT = "-- Category chunein --"
 PLACEHOLDER_SHIFT = "-- Shift chunein --"
-NOTICE = ("दिखाया गया स्कोर गलत भी हो सकता है स्वयं से भी चेक कर लें")
+NOTICE = ("दिखाई गई रैंक और रिजल्ट अनुमानित है यह कोई आधिकारिक नहीं है, दिखाई गई रैंक इस ऐप में चेक किए गए कैंडिडेट के बीच में है")
 
 
 # ------------------------------------------------------------ RANK / DASHBOARD ka switch
@@ -142,7 +142,7 @@ def save_result(name, cand_id, shift, r, img_id, cat, src):
 
 
 # ------------------------------------------------------------ reports (score galat lage to)
-REPORT_HEADER = ["Date/Time", "Image ID", "Candidate ID", "Name", "Shift", "Score", "Reason", "Note", "Status"]
+REPORT_HEADER = ["Date/Time", "Image ID", "Candidate ID", "Name", "Shift", "Score", "Reason", "Note", "Status", "Admin reply"]
 REPORT_REASONS = [
     "Answer key galat lag rahi hai",
     "Mere jawab galat padhe gaye",
@@ -186,11 +186,38 @@ def save_report(img_id, cand_id, name, shift, score, reason, note):
         return "error"
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def reports_map():
+    """{Image ID: (status, admin ka jawab)} - candidate ko apni report ka haal dikhane ke liye."""
+    out = {}
+    try:
+        rws = reports_sheet()
+        if rws is None:
+            return out
+        rows = board.with_retry(lambda: rws.get_all_values())
+        for row in rows[1:]:
+            row = (list(row) + [""] * 10)[:10]
+            if row[1].strip():
+                out[row[1].strip()] = ((row[8].strip().lower() or "new"), row[9].strip())
+    except Exception:
+        return {}
+    return out
+
+
 def report_box(name, cand_id, shift, score, img_id):
     with st.expander("Score galat lag raha hai? Report karein"):
         mine = st.session_state.setdefault("reported", {})
-        if img_id in mine:
-            st.info("Aapki report pehle hi bheji ja chuki hai. Admin ise dekhega.")
+        info = reports_map().get(img_id)
+        if info is None and mine.get(img_id) in ("ok", "dup"):
+            info = ("new", "")
+        if info is not None:
+            status, reply = info
+            if status == "resolved":
+                st.success("Aapki report par kaam ho gaya." + ((" Admin ka jawab: " + reply) if reply else ""))
+            elif status == "rejected":
+                st.warning("Aapki report par badlav nahi kiya gaya." + ((" Wajah: " + reply) if reply else ""))
+            else:
+                st.info("Aapki report bheji ja chuki hai aur abhi jaanch mein hai. Kuch der baad yahi image dobara upload karke status dekhein.")
             return
         reason = st.selectbox("Kya dikkat hai?", REPORT_REASONS, key="rep_reason_" + img_id)
         note = st.text_area(
@@ -201,7 +228,8 @@ def report_box(name, cand_id, shift, score, img_id):
             res = save_report(img_id, cand_id, name, shift, score, reason, note)
             mine[img_id] = res
             if res in ("ok", "dup"):
-                st.success("Report bhej di gayi. Dhanyavaad.")
+                reports_map.clear()
+                st.success("Report bhej di gayi. Dhanyavaad. Jawab milne par yahi image dobara upload karke status dekh sakte hain.")
             elif res == "nocfg":
                 st.warning("Abhi report nahi bheji ja sakti. Baad mein try karein.")
             else:
@@ -652,7 +680,7 @@ def lookup_box():
         show_ranks(data_all["groups"], rec, "lk_")
 
 
-st.title("📝 Answer key Calculator")
+st.title("📝 OMR Result Checker")
 st.caption("Created by Gajendra Verma")
 # Admin tab sirf tab dikhta hai jab app ke link ke aakhir mein ?admin=1 lagaya ho
 is_admin = st.query_params.get("admin", "") == "1"
@@ -774,15 +802,23 @@ with tab_a:
                 st.caption("Abhi koi nayi report nahi hai.")
             else:
                 st.caption(str(len(pend)) + " nayi reports.")
-                rdf = pd.DataFrame([(r + [""] * 9)[:9] for _, r in pend], columns=REPORT_HEADER)
+                rdf = pd.DataFrame([(r + [""] * 10)[:10] for _, r in pend], columns=REPORT_HEADER)
                 rdf.insert(0, "row_no", [n for n, _ in pend])
                 st.dataframe(rdf[["row_no", "Date/Time", "Name", "Candidate ID", "Shift", "Score", "Reason", "Note"]], hide_index=True)
                 pick_rep = st.selectbox("Report (row_no)", [n for n, _ in pend], key="rep_pick")
+                reply_txt = st.text_input(
+                    "Candidate ko jawab (wajah likhein, candidate ko dikhega)", max_chars=200, key="rep_reply",
+                ).strip()
                 b1, b2 = st.columns(2)
                 for bt, lab, newst in ((b1, "Theek kiya (resolved)", "resolved"), (b2, "Reject (galat report)", "rejected")):
                     if bt.button(lab, key="rep_" + newst):
                         try:
-                            board.with_retry(lambda: rws.update(values=[[newst]], range_name="I" + str(pick_rep)))
+                            if rws.col_count < 10:
+                                rws.resize(cols=10)
+                            if len(rrows[0]) < 10:
+                                board.with_retry(lambda: rws.update(values=[["Admin reply"]], range_name="J1"))
+                            board.with_retry(lambda: rws.update(values=[[newst, reply_txt]], range_name="I" + str(pick_rep) + ":J" + str(pick_rep)))
+                            reports_map.clear()
                             st.success("Row " + str(pick_rep) + " -> " + newst + ". Page refresh karein.")
                         except Exception as e:
                             st.error("Update nahi ho paya: " + type(e).__name__)
