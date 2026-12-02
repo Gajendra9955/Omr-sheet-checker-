@@ -681,7 +681,8 @@ def lookup_box():
 
 
 st.title("📝 Answer Key Calculator")
-st.caption("This calculator is very useful for LDCE/GDCE/DPQ exam,based on OMR sheet, Created by Gajendra Verma")
+st.caption("This calculator is very useful for LDCE/GDCE/DPQ exam, which is conducted by TCS and based on OMR sheet")
+st.caption("Created by Gajendra Verma")
 # Admin tab sirf tab dikhta hai jab app ke link ke aakhir mein ?admin=1 lagaya ho
 is_admin = st.query_params.get("admin", "") == "1"
 if is_admin:
