@@ -236,6 +236,112 @@ def report_box(name, cand_id, shift, score, img_id):
                 st.error("Report save nahi ho paayi. Thodi der baad dobara try karein.")
 
 
+# ------------------------------------------------------------ question papers (sawaal ka text, sirf English)
+QUESTION_HEADER = ["Shift", "Q", "Question", "A", "B", "C", "D"]
+
+
+def questions_sheet(create=False):
+    ws = get_ws()
+    if ws is None:
+        return None
+    book = ws.spreadsheet
+    try:
+        return book.worksheet("Questions")
+    except gspread.WorksheetNotFound:
+        if not create:
+            return None
+        qws = book.add_worksheet(title="Questions", rows=3000, cols=len(QUESTION_HEADER))
+        qws.append_row(QUESTION_HEADER, value_input_option="RAW")
+        return qws
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def questions_map():
+    """{shift: {sawaal number: {'q','A','B','C','D'}}}"""
+    out = {}
+    try:
+        qws = questions_sheet()
+        if qws is None:
+            return out
+        rows = board.with_retry(lambda: qws.get_all_values())
+        for row in rows[1:]:
+            row = (list(row) + [""] * 7)[:7]
+            try:
+                n = int(row[1])
+            except ValueError:
+                continue
+            out.setdefault(row[0].strip(), {})[n] = {"q": row[2], "A": row[3], "B": row[4], "C": row[5], "D": row[6]}
+    except Exception:
+        return {}
+    return out
+
+
+def save_questions(shift, qs):
+    """Ek shift ke 110 sawaal Sheet ke 'Questions' tab mein (purane hata kar). True = ho gaya."""
+    try:
+        qws = questions_sheet(create=True)
+        if qws is None:
+            return False
+        names = board.with_retry(lambda: qws.col_values(1))
+        idx = [i + 1 for i, n in enumerate(names) if n.strip() == shift]
+        if idx:
+            lo, hi = min(idx), max(idx)
+            if hi - lo + 1 == len(idx):
+                board.with_retry(lambda: qws.delete_rows(lo, hi))
+            else:
+                for i in sorted(idx, reverse=True):
+                    board.with_retry(lambda i=i: qws.delete_rows(i))
+        rows = [[shift, n, qs[n]["q"], qs[n]["A"], qs[n]["B"], qs[n]["C"], qs[n]["D"]] for n in sorted(qs)]
+        board.with_retry(lambda: qws.append_rows(rows, value_input_option="RAW"))
+        questions_map.clear()
+        return True
+    except Exception:
+        return False
+
+
+def _md(t):
+    """Sawaal ke text mein markdown ke khaas chinh (*, _, $ ...) ko seedha text banata hai."""
+    out = str(t)
+    for ch in "\\`*_{}[]<>#$|~":
+        out = out.replace(ch, "\\" + ch)
+    return out
+
+
+def opt_text(qm, q, letter):
+    rec = qm.get(q) if qm else None
+    if rec and letter in ("A", "B", "C", "D"):
+        return rec.get(letter, "")
+    return ""
+
+
+def show_question_cards(qm, rows):
+    """Galat aur chhode hue sawaal, sawaal ke text ke saath."""
+    wrong = [x for x in rows if x["Status"] == "Wrong"]
+    skipped = [x for x in rows if x["Status"] == "Unattempted"]
+
+    def card(x):
+        q = x["Q"]
+        rec = qm.get(q, {})
+        lines = ["**Q." + str(q) + "** " + _md(rec.get("q", ""))]
+        ya = x["Your Answer"]
+        if ya == "-":
+            lines.append("- Aapka jawab: chhoda")
+        else:
+            lines.append("- Aapka jawab: **" + ya + "** " + _md(opt_text(qm, q, ya)))
+        ca = x["Correct Answer"]
+        lines.append("- Sahi jawab: **" + ca + "** " + _md(opt_text(qm, q, ca)))
+        st.markdown("\n".join(lines))
+
+    if wrong:
+        st.write("**Galat answers (" + str(len(wrong)) + "):**")
+        for x in wrong:
+            card(x)
+    if skipped:
+        with st.expander("Chhode hue sawaal (" + str(len(skipped)) + ")"):
+            for x in skipped:
+                card(x)
+
+
 # ------------------------------------------------------------ answer keys
 def load_file_keys():
     """keys.json (GitHub wali default keys)."""
@@ -645,7 +751,16 @@ def handle_upload(up, name_in, cat_in, keys):
         else:
             st.caption("Rank abhi load nahi ho paya. Thodi der baad page dobara kholein.")
 
-    df = pd.DataFrame(r["rows"])
+    qm = questions_map().get(shift)
+    rows_full = []
+    for x in r["rows"]:
+        y = dict(x)
+        if qm:
+            y["Question"] = qm.get(x["Q"], {}).get("q", "")
+            y["Your Answer (text)"] = opt_text(qm, x["Q"], x["Your Answer"])
+            y["Correct Answer (text)"] = opt_text(qm, x["Q"], x["Correct Answer"])
+        rows_full.append(y)
+    df = pd.DataFrame(rows_full)
     try:
         png = make_scorecard(name, cand_id, shift, cat, r, rk)
         d1, d2 = st.columns(2)
@@ -654,10 +769,13 @@ def handle_upload(up, name_in, cat_in, keys):
                            file_name="answers.csv", mime="text/csv", key="dl_csv")
     except Exception:
         pass
-    wrong = df[df["Status"] == "Wrong"]
-    if len(wrong) > 0:
-        st.write("**Galat answers:**")
-        st.dataframe(wrong, hide_index=True)
+    if qm:
+        show_question_cards(qm, r["rows"])
+    else:
+        wrong = df[df["Status"] == "Wrong"]
+        if len(wrong) > 0:
+            st.write("**Galat answers:**")
+            st.dataframe(wrong, hide_index=True)
     with st.expander("Saare 110 questions ka breakdown"):
         st.dataframe(df, hide_index=True)
     report_box(name, cand_id, shift, r["score"], img_id)
@@ -841,13 +959,19 @@ with tab_a:
                             st.error("Update nahi ho paya: " + type(e).__name__)
 
             st.divider()
-            st.write("**PDF se Answer Key**")
-            kpdfs = st.file_uploader("Key PDF (keyTemplate) upload karein (ek saath kai PDF chun sakte hain, 10 tak)", type=["pdf"], key="keypdf", accept_multiple_files=True)
+            st.write("**PDF se Answer Key aur Question Paper**")
+            kpdfs = st.file_uploader("Key PDF (keyTemplate) aur/ya Question Paper PDF upload karein (kul 10 tak)", type=["pdf"], key="keypdf", accept_multiple_files=True)
             kpdfs = list(kpdfs or [])[:10]
             ready = []
             seen_names = set()
+            batch_keys = {}
+            papers = []
             for fi, kf in enumerate(kpdfs):
-                pr = keyparse.parse_key_pdf(kf.getvalue())
+                raw = kf.getvalue()
+                if keyparse.classify_pdf(raw) == "paper":
+                    papers.append((fi, kf, raw))
+                    continue
+                pr = keyparse.parse_key_pdf(raw)
                 title = "PDF " + str(fi + 1) + ": " + (pr["shift"] or str(getattr(kf, "name", "")))
                 if pr["problems"]:
                     st.error(title + " - " + pr["problems"][0])
@@ -863,6 +987,7 @@ with tab_a:
                     st.warning("PDF " + str(fi + 1) + ": '" + pdf_name + "' ka naam upar kisi aur PDF mein bhi hai, ye wali chhodi jayegi.")
                     continue
                 seen_names.add(pdf_name)
+                batch_keys[pdf_name] = pk
                 old = load_keys().get(pdf_name)
                 go = True
                 if old:
@@ -875,14 +1000,61 @@ with tab_a:
                         go = False
                 if go:
                     ready.append((pdf_name, pk, old or {}))
-            if kpdfs and st.button("PDF wali keys save karein"):
-                if not ready:
-                    st.info("Save karne ke liye koi nayi ya tick ki hui key nahi hai.")
+
+            ready_papers = []
+            paper_targets = set()
+            PH = "-- shift chunein --"
+            for fi, kf, raw in papers:
+                fname = str(getattr(kf, "name", ""))
+                label = "Paper " + str(fi + 1) + " (" + fname + ")"
+                pp = keyparse.parse_paper_pdf(raw)
+                if pp["problems"]:
+                    st.error(label + " - " + pp["problems"][0])
+                    continue
+                saved_keys = load_keys()
+                known = list(batch_keys.keys()) + [k for k in saved_keys.keys() if k not in batch_keys]
+                guess = keyparse.guess_shift(fname, known)
+                if not guess:
+                    cands = [k for k in known if keyparse.title_matches(pp["title"], k)]
+                    guess = cands[0] if len(cands) == 1 else ""
+                opts = [PH] + known
+                sel = st.selectbox(label + " - kaunsi shift ka paper hai?", opts, index=opts.index(guess) if guess in opts else 0,
+                                   key="paper_sel_" + str(fi) + "_" + fname)
+                if sel == PH:
+                    st.info(label + ": shift chunein.")
+                    continue
+                keystr = batch_keys.get(sel) or (saved_keys.get(sel) or {}).get("key", "")
+                if not keystr:
+                    st.error(label + ": '" + sel + "' ki key nahi mili. Pehle key save karein.")
+                    continue
+                if not keyparse.title_matches(pp["title"], sel):
+                    st.warning(label + ": paper ka title '" + pp["title"] + "' chuni hui shift se milta nahi. Dobara dekh lein.")
+                qs = pp["questions"]
+                with st.expander(label + " - 110 sawaal mile. Ye 3 sawaal key se milakar dekhein:", expanded=True):
+                    for n in (1, 2, 3):
+                        kl = keystr[n - 1]
+                        st.markdown("**Q." + str(n) + "** " + _md(qs[n]["q"]) + "\n\n- Key ka jawab: **" + kl + "** " + _md(qs[n].get(kl, "")))
+                if sel in paper_targets:
+                    st.warning(label + ": '" + sel + "' ka paper upar kisi aur PDF se bhi aa raha hai, ye wali chhodi jayegi.")
+                    continue
+                paper_targets.add(sel)
+                if sel in questions_map():
+                    st.info(sel + ": is shift ka paper pehle se hai, save karne par badal jayega.")
+                ready_papers.append((sel, qs))
+
+            if kpdfs and st.button("PDF se save karein"):
+                if not ready and not ready_papers:
+                    st.info("Save karne ke liye koi nayi ya tick ki hui key ya paper nahi hai.")
                 for nm, kk, prev in ready:
                     if save_key_sheet(nm, kk, float(prev.get("pos", 1.0)), float(prev.get("neg", 1 / 3)), ", ".join(prev.get("aliases", []) or [])):
-                        st.success("Save ho gaya (Sheet ke 'Keys' tab mein, permanent): " + nm)
+                        st.success("Key save ho gayi (Sheet ke 'Keys' tab mein, permanent): " + nm)
                     else:
-                        st.warning("Sheet connect nahi hui, save nahi hui: " + nm)
+                        st.warning("Sheet connect nahi hui, key save nahi hui: " + nm)
+                for nm, qs in ready_papers:
+                    if save_questions(nm, qs):
+                        st.success("Paper save ho gaya (Sheet ke 'Questions' tab mein): " + nm)
+                    else:
+                        st.warning("Paper save nahi ho paya: " + nm)
 
             st.divider()
             st.write("**Answer Key (manual)**")

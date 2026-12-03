@@ -51,3 +51,105 @@ def parse_key_pdf(data):
     if not missing and not extra and not out["problems"]:
         out["key"] = "".join(ans[q] for q in range(1, 111))
     return out
+
+
+# ---------------------------------------------------------------- question paper PDF
+_DEVA = re.compile(r"[ऀ-ॿ]")
+_Q_HEAD = re.compile(r"(?m)^\s*Q\.(\d{1,3})\b")
+MAX_PAPER = 8 * 1024 * 1024
+
+
+def _pdf_text(data, max_pages):
+    import pypdf
+    rd = pypdf.PdfReader(io.BytesIO(data))
+    if rd.is_encrypted or len(rd.pages) > max_pages:
+        raise ValueError("locked ya bahut lambi")
+    return "\n".join((p.extract_text() or "") for p in rd.pages)
+
+
+def classify_pdf(data):
+    """'key', 'paper' ya 'unknown'."""
+    if len(data) > MAX_PAPER:
+        return "unknown"
+    try:
+        text = _pdf_text(data, 40)
+    except Exception:
+        return "unknown"
+    if len(_Q_HEAD.findall(text)) >= 20:
+        return "paper"
+    if len([1 for ln in text.split("\n") if ROW.match(ln) and "CORRECT" in ln.upper()]) >= 20:
+        return "key"
+    return "unknown"
+
+
+def _english(s):
+    """Pehle Devanagari akshar se pehle ka hissa (English). Safai ke saath."""
+    m = _DEVA.search(s)
+    if m:
+        s = s[:m.start()]
+    s = s.replace("\xa0", " ")
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"\s*/\s*$", "", s).strip()
+    return s
+
+
+def parse_paper_pdf(data):
+    """-> {'title': str, 'questions': {n: {'q','A','B','C','D'}}, 'problems': [str]}  (sirf English hissa)"""
+    out = {"title": "", "questions": {}, "problems": []}
+    if len(data) > MAX_PAPER:
+        out["problems"].append("PDF bahut badi hai (8 MB se chhoti chahiye).")
+        return out
+    try:
+        text = _pdf_text(data, 40)
+    except Exception:
+        out["problems"].append("PDF padhi nahi ja saki.")
+        return out
+    first = next((ln.strip() for ln in text.split("\n") if ln.strip()), "")
+    out["title"] = " ".join(first.replace("\xa0", " ").split()) if not first.startswith("Q.") else ""
+    parts = _Q_HEAD.split(text)
+    for i in range(1, len(parts), 2):
+        n = int(parts[i])
+        body = parts[i + 1]
+        pieces = re.split(r"(?m)^\s*\(([A-D])\)", body)
+        qtxt = re.sub(r"\d+(\.\d+)?\s*Mark\s*$", "", pieces[0].replace("\xa0", " ").strip())
+        qtxt = re.sub(r"\s*\d+(\.\d+)?\s*Marks?\b", "", qtxt)
+        letters = pieces[1::2]
+        if letters != list("ABCD"):
+            out["problems"].append("Q.%d: options A-D poore nahi mile." % n)
+            continue
+        rec = {"q": _english(qtxt)}
+        for letter, txt in zip(letters, pieces[2::2]):
+            rec[letter] = _english(txt)
+        if not rec["q"] or any(not rec[x] for x in "ABCD"):
+            out["problems"].append("Q.%d: sawaal ya koi option khali (Hindi-only ya image ho sakta hai)." % n)
+        if n in out["questions"]:
+            out["problems"].append("Q.%d do baar hai." % n)
+        out["questions"][n] = rec
+    missing = [q for q in range(1, 111) if q not in out["questions"]]
+    extra = [q for q in out["questions"] if q < 1 or q > 110]
+    if missing:
+        out["problems"].append("Ye sawaal nahi mile: " + ", ".join(map(str, missing[:15])))
+    if extra:
+        out["problems"].append("Faltu sawaal numbers: " + ", ".join(map(str, extra[:10])))
+    return out
+
+
+def _alnum(s):
+    return re.sub(r"[^a-z0-9]", "", str(s).lower())
+
+
+def guess_shift(filename, candidates):
+    """File ke naam se milta-julta shift naam (sabse lamba match). Nahi mila to ''."""
+    fn = _alnum(filename)
+    best = ""
+    for c in candidates:
+        cn = _alnum(c)
+        if cn and cn in fn and len(cn) > len(_alnum(best)):
+            best = c
+    return best
+
+
+def title_matches(title, shift):
+    """Paper ka title ('STATION MASTER 13 Oct 2026 S1') chuni hui shift ke naam ka hissa ho."""
+    t = _alnum(title)
+    return bool(t) and _alnum(shift).startswith(t)
