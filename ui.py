@@ -97,11 +97,6 @@ def accuracy(correct, wrong, total_q=110):
 
 
 def qcard(q, text, your, your_txt, right, right_txt, kind="wrong"):
-    mine = '<span class="m">chhoda</span>' if your == "-" else "<b>%s</b> %s" % (_e(your), _e(your_txt))
-    cls = "ak-q sk" if kind == "skip" else "ak-q"
-    return ('<div class="%s"><div class="qt">Q.%s %s</div><div class="you">Aapka jawab: %s</div>'
-            '<div class="ans">Sahi jawab: <b>%s</b> %s</div></div>' % (cls, _e(q), _e(text), mine, _e(right), _e(right_txt)))
-def qcard(q, text, your, your_txt, right, right_txt, kind="wrong"):
     mine = (
         '<span class="m">chhoda</span>'
         if your == "-"
