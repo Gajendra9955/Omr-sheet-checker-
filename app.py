@@ -828,11 +828,11 @@ with tab_c:
         st.warning("Abhi koi Answer Key available nahi hai. Admin se key add karwayein.")
     else:
         st.markdown(ui.step_head(1, "अपनी जानकारी"), unsafe_allow_html=True)
-        name_in = st.text_input("Aapka naam", max_chars=80).strip()
-        cat_in = st.selectbox("Category", [PLACEHOLDER_CAT] + board.CATEGORIES)
+        name_in = st.text_input("**Aapka naam** (optional)", max_chars=80).strip()
+        cat_in = st.selectbox("**Category**", [PLACEHOLDER_CAT] + board.CATEGORIES)
         st.markdown(ui.step_head(2, "OMR शीट अपलोड करें"), unsafe_allow_html=True)
-        up = st.file_uploader("Apni OMR ki image (JPG/PNG) ya ZIP upload karein", type=["png", "jpg", "jpeg", "zip"])
-        st.caption(NOTICE)
+        up = st.file_uploader("**Apni OMR ki image (JPG/PNG) ya ZIP upload karein**", type=["png", "jpg", "jpeg", "zip"])
+        st.markdown(ui.notice(NOTICE), unsafe_allow_html=True)
         if up is not None:
             handle_upload(up, name_in, cat_in, keys)
         if SHOW_RANK:

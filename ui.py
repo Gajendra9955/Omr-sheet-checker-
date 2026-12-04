@@ -4,15 +4,19 @@ import html
 _G = "linear-gradient(135deg,#2563eb 0%,#7c3aed 100%)"
 
 CSS = """<style>
-.ak-hero{background:%(g)s;color:#fff;border-radius:18px;padding:22px 18px;margin:4px 0 14px;box-shadow:0 6px 18px rgba(79,70,229,.35)}
-.ak-hero .t{font-size:1.55rem;font-weight:800;line-height:1.25}
-.ak-hero .s{margin-top:6px;font-size:1rem;opacity:.95}
-.ak-hero .c{margin-top:10px;font-size:.8rem;opacity:.85}
-.ak-steps{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
-.ak-step{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(124,58,237,.09);border:1px solid rgba(124,58,237,.25);line-height:1.35}
-.ak-n{flex:0 0 26px;height:26px;border-radius:50%%;background:%(g)s;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
-.ak-warn{padding:10px 12px;border-radius:12px;background:rgba(217,119,6,.12);border:1px solid rgba(217,119,6,.4);font-weight:600;margin:0 0 10px;line-height:1.35}
-.ak-sh{display:flex;align-items:center;gap:10px;margin:16px 0 4px;font-weight:700;font-size:1.05rem}
+.ak-hero{background:%(g)s;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 8px;box-shadow:0 4px 12px rgba(79,70,229,.3)}
+.ak-hero .t{font-size:1.25rem;font-weight:800;line-height:1.2}
+.ak-hero .s{margin-top:3px;font-size:.88rem;opacity:.95}
+.ak-hero .c{margin-top:4px;font-size:.72rem;opacity:.8}
+.ak-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.ak-step{display:flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(124,58,237,.09);border:1px solid rgba(124,58,237,.25);font-size:.8rem;line-height:1.2}
+.ak-n{flex:0 0 24px;height:24px;border-radius:50%%;background:%(g)s;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.ak-warn{padding:6px 10px;border-radius:10px;background:rgba(217,119,6,.12);border:1px solid rgba(217,119,6,.4);font-weight:600;font-size:.8rem;margin:0 0 6px;line-height:1.3}
+.ak-note{padding:10px 12px;border-radius:12px;background:rgba(37,99,235,.10);border:1px solid rgba(37,99,235,.35);font-weight:700;font-size:.9rem;margin:10px 0;line-height:1.4}
+[data-testid="stFileUploaderDropzone"]{background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(124,58,237,.18));border:2px dashed #7c3aed;border-radius:14px}
+[data-testid="stFileUploaderDropzone"] button{background:linear-gradient(135deg,#2563eb,#7c3aed);border:0;font-weight:700}
+[data-testid="stFileUploaderDropzone"] button,[data-testid="stFileUploaderDropzone"] button *{color:#fff !important}
+.ak-sh{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-weight:800;font-size:1.2rem}
 .ak-name{font-size:1.25rem;font-weight:800;margin:8px 0 6px;word-break:break-word}
 .ak-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .ak-chip{padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:600;background:rgba(37,99,235,.12);border:1px solid rgba(37,99,235,.3)}
@@ -51,14 +55,14 @@ def hero(title, subtitle, credit):
 
 
 def quick_steps():
-    steps = [
-        "वेबसाइट से अपनी OMR शीट (ZIP) डाउनलोड करें",
-        "ZIP या OMR की JPEG फोटो नीचे अपलोड करें",
-        "तुरंत अपना स्कोर देखें और डाउनलोड करें",
-    ]
+    steps = ["OMR (ZIP) डाउनलोड करें", "ZIP / JPEG अपलोड करें", "स्कोर देखें"]
     rows = "".join('<div class="ak-step"><div class="ak-n">%d</div><div>%s</div></div>' % (i + 1, _e(t)) for i, t in enumerate(steps))
-    warn = '<div class="ak-warn">⚠️ स्क्रीनशॉट अपलोड नहीं होगा। केवल मूल ZIP फाइल या OMR शीट की JPEG फोटो ही अपलोड करें।</div>'
+    warn = '<div class="ak-warn">⚠️ स्क्रीनशॉट अपलोड नहीं होगा, केवल मूल ZIP या JPEG फोटो।</div>'
     return '<div class="ak-steps">' + rows + "</div>" + warn
+
+
+def notice(text):
+    return '<div class="ak-note">%s</div>' % _e(text)
 
 
 def step_head(n, text):
