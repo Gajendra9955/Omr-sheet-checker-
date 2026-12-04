@@ -32,6 +32,7 @@ except ImportError:
 
 import board
 import keyparse
+import ui
 import store
 from omr import scan, evaluate, read_header, read_header_generic, pick_shift, validate_omr, images_from_zip, is_zip, MAX_FILE
 
@@ -44,6 +45,24 @@ IST = timezone(timedelta(hours=5, minutes=30))
 PLACEHOLDER_CAT = "-- Category chunein --"
 PLACEHOLDER_SHIFT = "-- Shift chunein --"
 NOTICE = ("दिखाया गया स्कोर आधिकारिक नहीं है इसमें त्रुटि हो सकती है स्वयं से भी OMR शीट को ऑफिशल आंसर की से मिलान करने की सलाह दी जाती है")
+
+INSTRUCTIONS = """अपना परीक्षा स्कोर देखने के लिए नीचे दिए गए निर्देशों का पालन करें:
+
+1. जिस वेबसाइट से आपने अपना एडमिट कार्ड डाउनलोड किया था, उसी वेबसाइट से अपनी आंसर शीट (OMR शीट) डाउनलोड करें।
+
+2. डाउनलोड की गई OMR शीट ZIP फॉर्मेट में होगी (जैसे – "1075_6267_137351140.zip")। ZIP फाइल को Extract करने पर OMR शीट की फोटो JPEG फॉर्मेट में प्राप्त होगी (जैसे – "137351140_rti.jpeg")।
+
+3. अपना स्कोर देखने के लिए नीचे दिए गए Upload ऑप्शन में डाउनलोड की गई ZIP फाइल या OMR शीट की JPEG फोटो अपलोड करें। कुछ ही सेकंड में आपका स्कोर स्क्रीन पर दिखाई देने लगेगा।
+
+4. कृपया ध्यान दें कि स्क्रीनशॉट अपलोड नहीं होगा। केवल मूल ZIP फाइल या OMR शीट की JPEG फोटो ही अपलोड करें।
+
+5. अपना नाम दर्ज करना वैकल्पिक है। आप चाहें तो नाम दर्ज कर सकते हैं या इसे खाली छोड़ सकते हैं।
+
+6. यदि आपका स्कोर अपेक्षा से काफी कम दिखाई देता है या आपको लगता है कि आंसर-की में कोई गलती है, तो Report विकल्प के माध्यम से अपनी शिकायत दर्ज करें। आपकी रिपोर्ट की समीक्षा की जाएगी।
+
+7. आपका स्कोर आधिकारिक आंसर-की के आधार पर ही कैलकुलेट किया जाता है। यदि आधिकारिक आंसर-की में ही कोई त्रुटि है, तो इस प्लेटफॉर्म के माध्यम से उसमें सुधार करना संभव नहीं है।
+
+8. अपना स्कोर देखने के बाद आप उसे डाउनलोड भी कर सकते हैं।"""
 
 
 # ------------------------------------------------------------ RANK / DASHBOARD ka switch
@@ -205,7 +224,7 @@ def reports_map():
 
 
 def report_box(name, cand_id, shift, score, img_id):
-    with st.expander("Score galat lag raha hai? Report karein"):
+    with st.expander("🚩 Score galat lag raha hai? Report karein"):
         mine = st.session_state.setdefault("reported", {})
         info = reports_map().get(img_id)
         if info is None and mine.get(img_id) in ("ok", "dup"):
@@ -315,31 +334,25 @@ def opt_text(qm, q, letter):
 
 
 def show_question_cards(qm, rows):
-    """Galat aur chhode hue sawaal, sawaal ke text ke saath."""
+    """Galat aur chhode hue sawaal, sawaal ke text ke saath (rangeen cards)."""
     wrong = [x for x in rows if x["Status"] == "Wrong"]
     skipped = [x for x in rows if x["Status"] == "Unattempted"]
 
-    def card(x):
-        q = x["Q"]
-        rec = qm.get(q, {})
-        lines = ["**Q." + str(q) + "** " + _md(rec.get("q", ""))]
-        ya = x["Your Answer"]
-        if ya == "-":
-            lines.append("- Aapka jawab: chhoda")
-        else:
-            lines.append("- Aapka jawab: **" + ya + "** " + _md(opt_text(qm, q, ya)))
-        ca = x["Correct Answer"]
-        lines.append("- Sahi jawab: **" + ca + "** " + _md(opt_text(qm, q, ca)))
-        st.markdown("\n".join(lines))
+    def cards(lst, kind):
+        out = []
+        for x in lst:
+            q = x["Q"]
+            rec = qm.get(q, {})
+            out.append(ui.qcard(q, rec.get("q", ""), x["Your Answer"], opt_text(qm, q, x["Your Answer"]),
+                                x["Correct Answer"], opt_text(qm, q, x["Correct Answer"]), kind))
+        st.markdown("".join(out), unsafe_allow_html=True)
 
     if wrong:
-        st.write("**Galat answers (" + str(len(wrong)) + "):**")
-        for x in wrong:
-            card(x)
+        st.write("**❌ Galat answers (" + str(len(wrong)) + "):**")
+        cards(wrong, "wrong")
     if skipped:
-        with st.expander("Chhode hue sawaal (" + str(len(skipped)) + ")"):
-            for x in skipped:
-                card(x)
+        with st.expander("⏭️ Chhode hue sawaal (" + str(len(skipped)) + ")"):
+            cards(skipped, "skip")
 
 
 # ------------------------------------------------------------ answer keys
@@ -690,14 +703,11 @@ def handle_upload(up, name_in, cat_in, keys):
     with st.expander("Uploaded image dekhein"):
         st.image(img)
     st.subheader("Result")
-    st.write("**" + name + "**" + ((" | ID: " + cand_id) if cand_id else "") + " | " + cat)
-    st.caption(shift + (" (aapne khud chuni)" if manual else ""))
-    c1, c2 = st.columns(2)
-    c1.metric("Correct", r["correct"])
-    c2.metric("Wrong", r["wrong"])
-    c3, c4 = st.columns(2)
-    c3.metric("Unattempted", r["unattempted"])
-    c4.metric("Score", str(r["score"]) + " / " + str(r["total"]))
+    st.markdown(
+        ui.result_head(name, cand_id, cat, shift, manual) + ui.score_card(r["score"], r["total"])
+        + ui.tiles(r["correct"], r["wrong"], r["unattempted"]) + ui.accuracy(r["correct"], r["wrong"]),
+        unsafe_allow_html=True,
+    )
     st.caption("Marking: +" + str(cfg.get("pos", 1)) + " sahi, -" + str(round(float(cfg.get("neg", 1 / 3)), 4)) + " galat")
 
     # Sheet mein save: har result ek hi baar
@@ -798,25 +808,12 @@ def lookup_box():
         show_ranks(data_all["groups"], rec, "lk_")
 
 
-st.title("📝 Answer Key Calculator")
-st.caption("""अपना परीक्षा स्कोर देखने के लिए नीचे दिए गए निर्देशों का पालन करें:
-
-1. जिस वेबसाइट से आपने अपना एडमिट कार्ड डाउनलोड किया था, उसी वेबसाइट से अपनी आंसर शीट (OMR शीट) डाउनलोड करें।
-
-2. डाउनलोड की गई OMR शीट ZIP फॉर्मेट में होगी (जैसे – "1075_6267_137351140.zip")। ZIP फाइल को Extract करने पर OMR शीट की फोटो JPEG फॉर्मेट में प्राप्त होगी (जैसे – "137351140_rti.jpeg")।
-
-3. अपना स्कोर देखने के लिए नीचे दिए गए Upload ऑप्शन में डाउनलोड की गई ZIP फाइल या OMR शीट की JPEG फोटो अपलोड करें। कुछ ही सेकंड में आपका स्कोर स्क्रीन पर दिखाई देने लगेगा।
-
-4. कृपया ध्यान दें कि स्क्रीनशॉट अपलोड नहीं होगा। केवल मूल ZIP फाइल या OMR शीट की JPEG फोटो ही अपलोड करें।
-
-5. अपना नाम दर्ज करना वैकल्पिक है। आप चाहें तो नाम दर्ज कर सकते हैं या इसे खाली छोड़ सकते हैं।
-
-6. यदि आपका स्कोर अपेक्षा से काफी कम दिखाई देता है या आपको लगता है कि आंसर-की में कोई गलती है, तो Report विकल्प के माध्यम से अपनी शिकायत दर्ज करें। आपकी रिपोर्ट की समीक्षा की जाएगी।
-
-7. आपका स्कोर आधिकारिक आंसर-की के आधार पर ही कैलकुलेट किया जाता है। यदि आधिकारिक आंसर-की में ही कोई त्रुटि है, तो इस प्लेटफॉर्म के माध्यम से उसमें सुधार करना संभव नहीं है।
-
-8. अपना स्कोर देखने के बाद आप उसे डाउनलोड भी कर सकते हैं।""")
-st.markdown("Created by Gajendra Verma")
+st.markdown(
+    ui.CSS + ui.hero("📝 Answer Key Calculator", "OMR शीट अपलोड करें और तुरंत स्कोर देखें", "Created by Gajendra Verma") + ui.quick_steps(),
+    unsafe_allow_html=True,
+)
+with st.expander("📖 पूरे निर्देश पढ़ें"):
+    st.markdown(INSTRUCTIONS)
 # Admin tab sirf tab dikhta hai jab app ke link ke aakhir mein ?admin=1 lagaya ho
 is_admin = st.query_params.get("admin", "") == "1"
 if is_admin:
@@ -830,8 +827,10 @@ with tab_c:
     if not keys:
         st.warning("Abhi koi Answer Key available nahi hai. Admin se key add karwayein.")
     else:
+        st.markdown(ui.step_head(1, "अपनी जानकारी"), unsafe_allow_html=True)
         name_in = st.text_input("Aapka naam", max_chars=80).strip()
         cat_in = st.selectbox("Category", [PLACEHOLDER_CAT] + board.CATEGORIES)
+        st.markdown(ui.step_head(2, "OMR शीट अपलोड करें"), unsafe_allow_html=True)
         up = st.file_uploader("Apni OMR ki image (JPG/PNG) ya ZIP upload karein", type=["png", "jpg", "jpeg", "zip"])
         st.caption(NOTICE)
         if up is not None:
