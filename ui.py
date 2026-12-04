@@ -56,9 +56,14 @@ def hero(title, subtitle, credit):
 
 def quick_steps():
     steps = ["OMR (ZIP) डाउनलोड करें", "ZIP / JPEG अपलोड करें", "स्कोर देखें"]
-    rows = "".join('<div class="ak-step"><div class="ak-n">%d</div><div>%s</div></div>' % (i + 1, _e(t)) for i, t in enumerate(steps))
+    head = '<div class="ak-st-hd">Steps</div>'
+    rows = "".join(
+        '<div class="ak-step"><span class="ak-qnum">%d.</span><span>%s</span></div>'
+        % (i + 1, _e(t))
+        for i, t in enumerate(steps)
+    )
     warn = '<div class="ak-warn">⚠️ स्क्रीनशॉट अपलोड नहीं होगा, केवल मूल ZIP या JPEG फोटो।</div>'
-    return '<div class="ak-steps">' + rows + "</div>" + warn
+    return head + '<div class="ak-steps">' + rows + "</div>" + warn
 
 
 def notice(text):
