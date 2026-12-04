@@ -809,7 +809,7 @@ def lookup_box():
 
 
 st.markdown(
-    ui.CSS + ui.hero("📝 Answer Key Calculator", "OMR शीट अपलोड करें और तुरंत स्कोर देखें", "Created by Gajendra Verma")
+    ui.CSS + ui.hero("📝 Answer Key Calculator", "OMR शीट अपलोड करें और तुरंत स्कोर देखें", "Created by Gajendra Verma"),
     unsafe_allow_html=True,
 )
 with st.expander("📖 पूरे निर्देश पढ़ें"):
