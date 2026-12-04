@@ -10,6 +10,10 @@ CSS = """<style>
 .ak-hero .c{margin-top:4px;font-size:.72rem;opacity:.8}
 .ak-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
 .ak-step{display:flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(124,58,237,.09);border:1px solid rgba(124,58,237,.25);font-size:.8rem;line-height:1.2}
+.ak-st-hd{font-size:.75rem;font-weight:700;opacity:.7;margin:2px 0 4px;letter-spacing:.03em}
+.ak-steps{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
+.ak-step{display:flex;gap:5px;align-items:center;padding:3px 8px;border-radius:8px;background:rgba(124,58,237,.05);border:1px solid rgba(124,58,237,.16);font-size:.74rem;line-height:1.25;opacity:.85}
+.ak-qnum{font-weight:700;opacity:.75;font-size:.74rem}
 .ak-n{flex:0 0 24px;height:24px;border-radius:50%%;background:%(g)s;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
 .ak-warn{padding:6px 10px;border-radius:10px;background:rgba(217,119,6,.12);border:1px solid rgba(217,119,6,.4);font-weight:600;font-size:.8rem;margin:0 0 6px;line-height:1.3}
 .ak-note{padding:10px 12px;border-radius:12px;background:rgba(37,99,235,.10);border:1px solid rgba(37,99,235,.35);font-weight:700;font-size:.9rem;margin:10px 0;line-height:1.4}
