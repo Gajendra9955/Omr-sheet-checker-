@@ -59,7 +59,7 @@ def hero(title, subtitle, credit):
 
 
 def quick_steps():
-    steps = ["OMR (ZIP) डाउनलोड करें", "ZIP / JPEG अपलोड करें", "स्कोर देखें"]
+    steps = ["TCS की साइट से आपकी OMR शीट(ZIP) डाउनलोड करें", "वो OMR शीट (ZIP या JPEG) इस साइट में अपलोड करें", "स्कोर देखें और डाउनलोड करें"]
     head = '<div class="ak-st-hd">Steps</div>'
     rows = "".join(
         '<div class="ak-step"><span class="ak-qnum">%d.</span><span>%s</span></div>'
