@@ -108,4 +108,4 @@ def qcard(q, text, your, your_txt, right, right_txt, kind="wrong"):
         '<div class="ans">Sahi jawab: <b>(%s)</b> %s</div></div>'
         % (cls, _e(q), _e(text), mine, _e(right), _e(right_txt))
     )
-    
+
