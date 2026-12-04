@@ -58,18 +58,6 @@ def hero(title, subtitle, credit):
             % (_e(title), _e(subtitle), _e(credit)))
 
 
-def quick_steps():
-    steps = ["TCS की साइट से आपकी OMR शीट(ZIP) डाउनलोड करें", "वो OMR शीट (ZIP या JPEG) इस साइट में अपलोड करें", "स्कोर देखें और डाउनलोड करें"]
-    head = '<div class="ak-st-hd">Steps</div>'
-    rows = "".join(
-        '<div class="ak-step"><span class="ak-qnum">%d.</span><span>%s</span></div>'
-        % (i + 1, _e(t))
-        for i, t in enumerate(steps)
-    )
-    warn = '<div class="ak-warn">⚠️ स्क्रीनशॉट अपलोड नहीं होगा, केवल मूल ZIP या JPEG फोटो।</div>'
-    return head + '<div class="ak-steps">' + rows + "</div>" + warn
-
-
 def notice(text):
     return '<div class="ak-note">%s</div>' % _e(text)
 
