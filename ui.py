@@ -55,9 +55,7 @@ def hero(title, subtitle, credit):
 
 
 def quick_steps():
-    rows = "".join('<div class="ak-step"><div class="ak-n">%d</div><div>%s</div></div>' % (i + 1, _e(t)) for i, t in enumerate(steps))
-    warn = '<div class="ak-warn">⚠️ स्क्रीनशॉट अपलोड नहीं होगा, केवल मूल ZIP या JPEG फोटो।</div>'
-    return '<div class="ak-steps">' + rows + "</div>" + warn
+    return '<div class="ak-warn">⚠️ स्क्रीनशॉट अपलोड नहीं होगा, केवल मूल ZIP या JPEG फोटो।</div>'
 
 
 def notice(text):
