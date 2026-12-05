@@ -724,8 +724,7 @@ def handle_upload(up, name_in, cat_in, keys):
         st.image(img)
     st.subheader("Result")
     st.markdown(
-        ui.result_head(name, cand_id, cat, shift, manual) + ui.score_card(r["score"], r["total"])
-        + ui.verdict(r["score"], r["total"]) + ui.tiles(r["correct"], r["wrong"], r["unattempted"]) + ui.accuracy(r["correct"], r["wrong"])
+        ui.result_head(name, cand_id, cat, shift, manual) + ui.score_card(r["score"], r["total"]) + ui.accuracy(r["correct"], r["wrong"])
         + ui.share_button(r["score"], r["total"], APP_URL),
         unsafe_allow_html=True,
     )
