@@ -134,6 +134,22 @@ def admin_tiles(items):
         '<div class="ak-ac %s"><b>%s</b><span>%s</span></div>' % (c, _e(v), _e(l).upper()) for l, v, c in items)
 
 
+def verdict(score, total):
+    try:
+        pct = 100.0 * float(score) / float(total)
+    except Exception:
+        return ""
+    if pct >= 70:
+        msg = "🌟 Shandar score! Bahut badhiya."
+    elif pct >= 50:
+        msg = "👍 Achha prayas. Thoda aur, aap kar sakte hain."
+    elif pct >= 30:
+        msg = "💪 Mehnat jaari rakhein, agli baar behtar hoga."
+    else:
+        msg = "📚 Himmat na haarein, galtiyon se seekhein."
+    return '<div class="ak-verdict">%s</div>' % msg
+
+
 def share_button(score, total, url):
     from urllib.parse import quote
     txt = "Maine OMR Score Calculator par apna score nikala: %s / %s. Aap bhi apna score check karein: %s" % (score, total, url)

@@ -33,14 +33,10 @@ except ImportError:
 import board
 import keyparse
 import ui
-
-if not hasattr(ui, "admin_banner"):
-    st.error("ui.py purani hai. GitHub mein ui.py ko naye ui.py se replace karein (naam bilkul ui.py hona chahiye), phir Manage app > Reboot.")
-    st.stop()
 import store
 from omr import scan, evaluate, read_header, read_header_generic, pick_shift, validate_omr, images_from_zip, is_zip, MAX_FILE
 
-st.set_page_config(page_title="OMR Score Calculator", page_icon="📝", layout="centered")
+st.set_page_config(page_title="OMR Score Calculator - Answer Key by Gajendra Verma", page_icon="📝", layout="centered")
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 KEYFILE = os.path.join(BASE, "keys.json")
@@ -724,7 +720,8 @@ def handle_upload(up, name_in, cat_in, keys):
         st.image(img)
     st.subheader("Result")
     st.markdown(
-        ui.result_head(name, cand_id, cat, shift, manual) + ui.score_card(r["score"], r["total"]) + ui.accuracy(r["correct"], r["wrong"])
+        ui.result_head(name, cand_id, cat, shift, manual) + ui.score_card(r["score"], r["total"])
+        + ui.verdict(r["score"], r["total"]) + ui.tiles(r["correct"], r["wrong"], r["unattempted"]) + ui.accuracy(r["correct"], r["wrong"])
         + ui.share_button(r["score"], r["total"], APP_URL),
         unsafe_allow_html=True,
     )
