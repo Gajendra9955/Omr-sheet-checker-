@@ -33,6 +33,10 @@ except ImportError:
 import board
 import keyparse
 import ui
+
+if not hasattr(ui, "admin_banner"):
+    st.error("ui.py purani hai. GitHub mein ui.py ko naye ui.py se replace karein (naam bilkul ui.py hona chahiye), phir Manage app > Reboot.")
+    st.stop()
 import store
 from omr import scan, evaluate, read_header, read_header_generic, pick_shift, validate_omr, images_from_zip, is_zip, MAX_FILE
 
