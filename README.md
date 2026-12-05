@@ -8,4 +8,4 @@ app_file: app.py
 pinned: false
 ---
 
-OMR Result Checker: candidate OMR sheet pload karta hai, shift ki Answer Key se result milta hai.
+OMR Answer key Calculator: candidate OMR sheet pload karta hai, shift ki Answer Key se result milta hai.
