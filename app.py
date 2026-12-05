@@ -36,12 +36,13 @@ import ui
 import store
 from omr import scan, evaluate, read_header, read_header_generic, pick_shift, validate_omr, images_from_zip, is_zip, MAX_FILE
 
-st.set_page_config(page_title="OMR Score Calculator", page_icon="📝", layout="centered")
+st.set_page_config(page_title="OMR Score Calculator - Answer Key by Gajendra Verma", page_icon="📝", layout="centered")
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 KEYFILE = os.path.join(BASE, "keys.json")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 IST = timezone(timedelta(hours=5, minutes=30))
+APP_URL = "https://railwayomrchecker.streamlit.app"
 PLACEHOLDER_CAT = "-- Category chunein --"
 PLACEHOLDER_SHIFT = "-- Shift chunein --"
 NOTICE = ("दिखाया गया स्कोर आधिकारिक नहीं है इसमें त्रुटि हो सकती है स्वयं से भी OMR शीट को ऑफिशल आंसर की से मिलान करने की सलाह दी जाती है")
@@ -256,7 +257,7 @@ def report_box(name, cand_id, shift, score, img_id):
 
 
 # ------------------------------------------------------------ question papers (sawaal ka text, sirf English)
-QUESTION_HEADER = ["Shift", "Q", "Question", "A", "B", "C", "D"]
+QUESTION_HEADER = ["Shift", "Q", "Question", "A", "B", "C", "D", "Question (Hindi)", "A (Hindi)", "B (Hindi)", "C (Hindi)", "D (Hindi)"]
 
 
 def questions_sheet(create=False):
@@ -284,12 +285,13 @@ def questions_map():
             return out
         rows = board.with_retry(lambda: qws.get_all_values())
         for row in rows[1:]:
-            row = (list(row) + [""] * 7)[:7]
+            row = (list(row) + [""] * 12)[:12]
             try:
                 n = int(row[1])
             except ValueError:
                 continue
-            out.setdefault(row[0].strip(), {})[n] = {"q": row[2], "A": row[3], "B": row[4], "C": row[5], "D": row[6]}
+            out.setdefault(row[0].strip(), {})[n] = {"q": row[2], "A": row[3], "B": row[4], "C": row[5], "D": row[6],
+                                                    "qh": row[7], "Ah": row[8], "Bh": row[9], "Ch": row[10], "Dh": row[11]}
     except Exception:
         return {}
     return out
@@ -301,6 +303,11 @@ def save_questions(shift, qs):
         qws = questions_sheet(create=True)
         if qws is None:
             return False
+        nh = len(QUESTION_HEADER)
+        if qws.col_count < nh:
+            qws.resize(cols=nh)
+        if len(board.with_retry(lambda: qws.row_values(1))) < nh:
+            board.with_retry(lambda: qws.update(values=[QUESTION_HEADER], range_name="A1:L1"))
         names = board.with_retry(lambda: qws.col_values(1))
         idx = [i + 1 for i, n in enumerate(names) if n.strip() == shift]
         if idx:
@@ -310,7 +317,8 @@ def save_questions(shift, qs):
             else:
                 for i in sorted(idx, reverse=True):
                     board.with_retry(lambda i=i: qws.delete_rows(i))
-        rows = [[shift, n, qs[n]["q"], qs[n]["A"], qs[n]["B"], qs[n]["C"], qs[n]["D"]] for n in sorted(qs)]
+        rows = [[shift, n, qs[n]["q"], qs[n]["A"], qs[n]["B"], qs[n]["C"], qs[n]["D"],
+                 qs[n].get("qh", ""), qs[n].get("Ah", ""), qs[n].get("Bh", ""), qs[n].get("Ch", ""), qs[n].get("Dh", "")] for n in sorted(qs)]
         board.with_retry(lambda: qws.append_rows(rows, value_input_option="RAW"))
         questions_map.clear()
         return True
@@ -333,6 +341,13 @@ def opt_text(qm, q, letter):
     return ""
 
 
+def opt_text_hi(qm, q, letter):
+    rec = qm.get(q) if qm else None
+    if rec and letter in ("A", "B", "C", "D"):
+        return rec.get(letter + "h", "")
+    return ""
+
+
 def show_question_cards(qm, rows):
     """Galat aur chhode hue sawaal, sawaal ke text ke saath (rangeen cards)."""
     wrong = [x for x in rows if x["Status"] == "Wrong"]
@@ -344,7 +359,8 @@ def show_question_cards(qm, rows):
             q = x["Q"]
             rec = qm.get(q, {})
             out.append(ui.qcard(q, rec.get("q", ""), x["Your Answer"], opt_text(qm, q, x["Your Answer"]),
-                                x["Correct Answer"], opt_text(qm, q, x["Correct Answer"]), kind))
+                                x["Correct Answer"], opt_text(qm, q, x["Correct Answer"]), kind,
+                                rec.get("qh", ""), opt_text_hi(qm, q, x["Your Answer"]), opt_text_hi(qm, q, x["Correct Answer"])))
         st.markdown("".join(out), unsafe_allow_html=True)
 
     if wrong:
@@ -705,7 +721,8 @@ def handle_upload(up, name_in, cat_in, keys):
     st.subheader("Result")
     st.markdown(
         ui.result_head(name, cand_id, cat, shift, manual) + ui.score_card(r["score"], r["total"])
-        + ui.tiles(r["correct"], r["wrong"], r["unattempted"]) + ui.accuracy(r["correct"], r["wrong"]),
+        + ui.verdict(r["score"], r["total"]) + ui.tiles(r["correct"], r["wrong"], r["unattempted"]) + ui.accuracy(r["correct"], r["wrong"])
+        + ui.share_button(r["score"], r["total"], APP_URL),
         unsafe_allow_html=True,
     )
     st.caption("Marking: +" + str(cfg.get("pos", 1)) + " sahi, -" + str(round(float(cfg.get("neg", 1 / 3)), 4)) + " galat")
@@ -769,6 +786,7 @@ def handle_upload(up, name_in, cat_in, keys):
             y["Question"] = qm.get(x["Q"], {}).get("q", "")
             y["Your Answer (text)"] = opt_text(qm, x["Q"], x["Your Answer"])
             y["Correct Answer (text)"] = opt_text(qm, x["Q"], x["Correct Answer"])
+            y["Question (Hindi)"] = qm.get(x["Q"], {}).get("qh", "")
         rows_full.append(y)
     df = pd.DataFrame(rows_full)
     try:
@@ -843,12 +861,13 @@ if not is_admin:
     st.stop()
 
 with tab_a:
+    st.markdown(ui.admin_banner(), unsafe_allow_html=True)
     if not ADMIN_PASSWORD:
         st.warning("ADMIN_PASSWORD set nahi hai. Secrets mein ADMIN_PASSWORD banayein. Tab tak koi login nahi chalega.")
     else:
         pw = st.text_input("Admin password", type="password")
         if pw and hmac.compare_digest(pw.encode(), ADMIN_PASSWORD.encode()):
-            st.write("**Google Sheet connection**")
+            st.markdown(ui.admin_head("🔌", "Google Sheet connection"), unsafe_allow_html=True)
             if st.button("Connection test karein"):
                 try:
                     ws = get_ws()
@@ -859,8 +878,7 @@ with tab_a:
                 except Exception as e:
                     st.error("Connection fail: " + type(e).__name__ + " " + str(e)[:200])
 
-            st.divider()
-            st.write("**Dashboard**")
+            st.markdown(ui.admin_head("📊", "Dashboard"), unsafe_allow_html=True)
             if st.button("Data abhi refresh karein"):
                 sheet_data.clear()
             adata = get_data()
@@ -878,19 +896,19 @@ with tab_a:
                     buckets = pd.Series([int(s // 10) * 10 for s in scs]).value_counts().sort_index()
                     st.bar_chart(pd.Series(buckets.values, index=[str(b) + "-" + str(b + 9) for b in buckets.index]))
                 cn = counters()
-                st.caption(
-                    "App chalu hone ke baad: uploads " + str(cn["uploads"]) + ", valid OMR nahi " + str(cn["invalid"])
-                    + ", save hue " + str(cn["saved"]) + ", save fail " + str(cn["failed_saves"])
-                    + ", manual shift (40 se kam) " + str(cn["manual_skipped"]) + ", bina ID " + str(cn["unverified"]) + ", image rakhi " + str(cn["stored"]) + "."
-                )
+                st.markdown(ui.admin_tiles([
+                    ("Sheet rows", len(recs), "b"), ("Uploads", cn["uploads"], "p"), ("Saved", cn["saved"], "g"),
+                    ("Invalid OMR", cn["invalid"], "r"), ("Save fail", cn["failed_saves"], "r"),
+                    ("Manual <40", cn["manual_skipped"], "a"), ("Bina ID", cn["unverified"], "a"), ("Image rakhi", cn["stored"], "t"),
+                ]), unsafe_allow_html=True)
+                st.caption("Tiles ki ginti app chalu hone ke baad ki hai (restart par zero ho jati hai).")
                 body = board.body_rows(adata["rows"])
                 width = len(board.HEADER)
                 padded = [(list(r) + [""] * width)[:width] for r in body]
                 csv = pd.DataFrame(padded, columns=board.HEADER).to_csv(index=False).encode("utf-8-sig")
                 st.download_button("Poora data (CSV)", data=csv, file_name="omr_results.csv", mime="text/csv", key="adm_csv")
 
-            st.divider()
-            st.write("**Shak wale results (review)**")
+            st.markdown(ui.admin_head("🕵️", "Shak wale results (review)"), unsafe_allow_html=True)
             sus = board.suspects(adata["rows"]) if adata is not None else []
             if not sus:
                 st.caption("Abhi koi shak wali entry nahi hai.")
@@ -924,8 +942,7 @@ with tab_a:
             else:
                 st.caption("Image storage chalu nahi hai (Secrets mein SUPABASE_URL aur SUPABASE_KEY nahi mili).")
 
-            st.divider()
-            st.write("**Candidate reports (score galat)**")
+            st.markdown(ui.admin_head("🚩", "Candidate reports (score galat)"), unsafe_allow_html=True)
             try:
                 rws = reports_sheet()
                 rrows = board.with_retry(lambda: rws.get_all_values()) if rws is not None else []
@@ -957,8 +974,7 @@ with tab_a:
                         except Exception as e:
                             st.error("Update nahi ho paya: " + type(e).__name__)
 
-            st.divider()
-            st.write("**PDF se Answer Key aur Question Paper**")
+            st.markdown(ui.admin_head("📄", "PDF se Answer Key aur Question Paper"), unsafe_allow_html=True)
             kpdfs = st.file_uploader("Key PDF (keyTemplate) aur/ya Question Paper PDF upload karein (kul 10 tak)", type=["pdf"], key="keypdf", accept_multiple_files=True)
             kpdfs = list(kpdfs or [])[:10]
             ready = []
@@ -1032,7 +1048,8 @@ with tab_a:
                 with st.expander(label + " - 110 sawaal mile. Ye 3 sawaal key se milakar dekhein:", expanded=True):
                     for n in (1, 2, 3):
                         kl = keystr[n - 1]
-                        st.markdown("**Q." + str(n) + "** " + _md(qs[n]["q"]) + "\n\n- Key ka jawab: **" + kl + "** " + _md(qs[n].get(kl, "")))
+                        st.markdown("**Q." + str(n) + "** " + _md(qs[n]["q"]) + ((" / " + _md(qs[n].get("qh", ""))) if qs[n].get("qh") else "")
+                                    + "\n\n- Key ka jawab: **" + kl + "** " + _md(qs[n].get(kl, "")) + ((" / " + _md(qs[n].get(kl + "h", ""))) if qs[n].get(kl + "h") else ""))
                 if sel in paper_targets:
                     st.warning(label + ": '" + sel + "' ka paper upar kisi aur PDF se bhi aa raha hai, ye wali chhodi jayegi.")
                     continue
@@ -1055,8 +1072,7 @@ with tab_a:
                     else:
                         st.warning("Paper save nahi ho paya: " + nm)
 
-            st.divider()
-            st.write("**Answer Key (manual)**")
+            st.markdown(ui.admin_head("🔑", "Answer Key (manual)"), unsafe_allow_html=True)
             keys = load_keys()
             mode = st.radio("Kya karna hai?", ["Purani shift update karein", "Nayi shift add karein"], horizontal=True)
             cur = {}

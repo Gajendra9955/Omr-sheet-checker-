@@ -4,6 +4,8 @@ import html
 _G = "linear-gradient(135deg,#2563eb 0%,#7c3aed 100%)"
 
 CSS = """<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;800&display=swap');
+.stApp,.stApp p,.stApp label,.stApp li,.stApp button,.stApp input,.stApp textarea,.stApp summary,.ak-hero,.ak-sh,.ak-q,.ak-note{font-family:"Noto Sans Devanagari","Source Sans Pro","Source Sans 3",sans-serif}
 .ak-hero{background:%(g)s;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 8px;box-shadow:0 4px 12px rgba(79,70,229,.3)}
 .ak-hero .t{font-size:1.25rem;font-weight:800;line-height:1.2}
 .ak-hero .s{margin-top:3px;font-size:.88rem;opacity:.95}
@@ -43,8 +45,30 @@ CSS = """<style>
 .ak-q{border-left:5px solid #ef4444;border-radius:10px;padding:10px 12px;margin:8px 0;background:rgba(239,68,68,.07);line-height:1.4}
 .ak-q.sk{border-left-color:#d97706;background:rgba(217,119,6,.08)}
 .ak-q .qt{font-weight:700;margin-bottom:6px}
-.ak-q .you{color:#ef4444;font-weight:600}
-.ak-q .ans{color:#16a34a;font-weight:600}
+.ak-q .you,.ak-q .ans{color:inherit;font-weight:600;margin-top:4px}
+.ak-q .bad{color:#dc2626;font-weight:700}
+.ak-q .good{color:#16a34a;font-weight:700}
+.ak-q .hi{display:block;font-size:.92em;font-weight:600;opacity:.95}
+.ak-q .qh{margin:-2px 0 4px;font-weight:600}
+.ak-verdict{text-align:center;font-weight:800;font-size:1rem;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:rgba(124,58,237,.10);border:1px solid rgba(124,58,237,.3)}
+.ak-wa{display:block;text-align:center;text-decoration:none!important;color:#fff!important;font-weight:800;padding:10px 12px;border-radius:999px;background:linear-gradient(135deg,#16a34a,#059669);margin:0 0 12px;box-shadow:0 4px 12px rgba(22,163,74,.35)}
+.stButton button,.stDownloadButton button{background:%(g)s!important;color:#fff!important;border:0!important;font-weight:800!important;border-radius:12px!important}
+.stButton button p,.stDownloadButton button p{color:#fff!important}
+button[data-baseweb="tab"]{font-weight:800}
+button[data-baseweb="tab"][aria-selected="true"]{color:#7c3aed}
+[data-baseweb="tab-highlight"]{background:linear-gradient(90deg,#2563eb,#7c3aed)!important;height:3px}
+.ak-ab{background:linear-gradient(135deg,#0f172a 0%%,#4f46e5 55%%,#7c3aed 100%%);color:#fff;border-radius:14px;padding:12px 14px;margin:2px 0 10px;box-shadow:0 4px 12px rgba(79,70,229,.3)}
+.ak-ab .t{font-size:1.15rem;font-weight:800}.ak-ab .s{font-size:.82rem;opacity:.85;margin-top:2px}
+.ak-ah{display:flex;align-items:center;gap:10px;margin:18px 0 8px;padding:9px 12px;border-radius:12px;color:#fff;font-weight:800;font-size:1.02rem;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.ak-ah.c0{background:linear-gradient(135deg,#2563eb,#4f46e5)}.ak-ah.c1{background:linear-gradient(135deg,#7c3aed,#c026d3)}
+.ak-ah.c2{background:linear-gradient(135deg,#059669,#0d9488)}.ak-ah.c3{background:linear-gradient(135deg,#ea580c,#d97706)}
+.ak-ah.c4{background:linear-gradient(135deg,#dc2626,#e11d48)}
+.ak-at{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:6px 0 10px}
+.ak-ac{color:#fff;border-radius:12px;padding:10px 6px;text-align:center}
+.ak-ac b{display:block;font-size:1.5rem;line-height:1.15}.ak-ac span{font-size:.7rem;font-weight:700;letter-spacing:.03em;opacity:.95}
+.ak-ac.b{background:linear-gradient(135deg,#2563eb,#3b82f6)}.ak-ac.p{background:linear-gradient(135deg,#7c3aed,#a855f7)}
+.ak-ac.g{background:linear-gradient(135deg,#16a34a,#22c55e)}.ak-ac.r{background:linear-gradient(135deg,#dc2626,#ef4444)}
+.ak-ac.a{background:linear-gradient(135deg,#d97706,#f59e0b)}.ak-ac.t{background:linear-gradient(135deg,#0d9488,#14b8a6)}
 .ak-q .m{opacity:.7;font-weight:600}
 </style>""" % {"g": _G}
 
@@ -94,16 +118,58 @@ def accuracy(correct, wrong, total_q=110):
             '<div class="ak-bar"><i style="width:%s%%"></i></div></div>' % (pct, att, total_q, min(100.0, pct)))
 
 
-def qcard(q, text, your, your_txt, right, right_txt, kind="wrong"):
-    mine = (
-        '<span class="m">chhoda</span>'
-        if your == "-"
-        else "<b>(%s)</b> %s" % (_e(your), _e(your_txt))
-    )
-    cls = "ak-q sk" if kind == "skip" else "ak-q"
-    return (
-        '<div class="%s"><div class="qt">Q.%s %s</div><div class="you">Aapka jawab: %s</div>'
-        '<div class="ans">Sahi jawab: <b>(%s)</b> %s</div></div>'
-        % (cls, _e(q), _e(text), mine, _e(right), _e(right_txt))
-    )
+def admin_banner():
+    return '<div class="ak-ab"><div class="t">🛠️ Admin Panel</div><div class="s">Keys, papers, reports aur results yahin se sambhalein</div></div>'
 
+
+def admin_head(icon, title):
+    """Rangeen section ka heading (har baar agla rang)."""
+    c = sum(map(ord, title)) % 5
+    return '<div class="ak-ah c%d"><span>%s</span><span>%s</span></div>' % (c, _e(icon), _e(title))
+
+
+def admin_tiles(items):
+    """items: [(label, value, rang)] rang: b p g r a t"""
+    return '<div class="ak-at">%s</div>' % "".join(
+        '<div class="ak-ac %s"><b>%s</b><span>%s</span></div>' % (c, _e(v), _e(l).upper()) for l, v, c in items)
+
+
+def verdict(score, total):
+    try:
+        pct = 100.0 * float(score) / float(total)
+    except Exception:
+        return ""
+    if pct >= 70:
+        msg = "🌟 Shandar score! Bahut badhiya."
+    elif pct >= 50:
+        msg = "👍 Achha prayas. Thoda aur, aap kar sakte hain."
+    elif pct >= 30:
+        msg = "💪 Mehnat jaari rakhein, agli baar behtar hoga."
+    else:
+        msg = "📚 Himmat na haarein, galtiyon se seekhein."
+    return '<div class="ak-verdict">%s</div>' % msg
+
+
+def share_button(score, total, url):
+    from urllib.parse import quote
+    txt = "Maine OMR Score Calculator par apna score nikala: %s / %s. Aap bhi apna score check karein: %s" % (score, total, url)
+    return '<a class="ak-wa" href="https://wa.me/?text=%s" target="_blank" rel="noopener">📲 WhatsApp par score share karein</a>' % quote(txt)
+
+
+def _hi(t):
+    return '<span class="hi">%s</span>' % _e(t) if t else ""
+
+
+def qcard(q, text, your, your_txt, right, right_txt, kind="wrong", text_hi="", your_hi="", right_hi=""):
+    """Label kaala (theme ka rang), bracket ke baad ka jawab galat=laal, sahi=hara."""
+    if your == "-":
+        mine = '<span class="m">chhoda</span>'
+    else:
+        mine = '<b>(%s)</b> <span class="bad">%s%s</span>' % (_e(your), _e(your_txt), _hi(your_hi))
+    cls = "ak-q sk" if kind == "skip" else "ak-q"
+    qh = '<div class="qh">%s</div>' % _e(text_hi) if text_hi else ""
+    return (
+        '<div class="%s"><div class="qt">Q.%s %s</div>%s<div class="you">Aapka jawab: %s</div>'
+        '<div class="ans">Sahi jawab: <b>(%s)</b> <span class="good">%s%s</span></div></div>'
+        % (cls, _e(q), _e(text), qh, mine, _e(right), _e(right_txt), _hi(right_hi))
+    )

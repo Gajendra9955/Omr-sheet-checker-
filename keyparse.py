@@ -89,7 +89,26 @@ def _english(s):
         s = s[:m.start()]
     s = s.replace("\xa0", " ")
     s = re.sub(r"\s+", " ", s).strip()
-    s = re.sub(r"\s*/\s*$", "", s).strip()
+    s = re.sub(r"[\s/'\"]+$", "", s).strip()
+    return s
+
+
+_C = "[\u0915-\u0939\u0958-\u095f]"
+_I_FIX = re.compile("\u093f(" + "(?:" + _C + "\u094d)*" + _C + ")")
+_REPH_FIX = re.compile("(" + "(?:" + _C + "\u094d)*" + _C + ")([\u093e-\u094c\u0901\u0902\u093c]*)\u0930\u094d")
+
+
+def _hindi(s):
+    """Devanagari wala hissa. PDF ke font ki aam galtiyan (ि aur reph ki jagah) thik karta hai. Poori sahi nahi hoti."""
+    m = _DEVA.search(s)
+    if not m:
+        return ""
+    s = s[m.start():].replace("\xa0", " ")
+    s = _I_FIX.sub(lambda x: x.group(1) + "\u093f", s)
+    s = _REPH_FIX.sub(lambda x: "\u0930\u094d" + x.group(1) + x.group(2), s)
+    s = s.replace("\u0943 ", "\u0943")
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"^[/'\"\s]+|[/\s]+$", "", s)
     return s
 
 
@@ -117,9 +136,10 @@ def parse_paper_pdf(data):
         if letters != list("ABCD"):
             out["problems"].append("Q.%d: options A-D poore nahi mile." % n)
             continue
-        rec = {"q": _english(qtxt)}
+        rec = {"q": _english(qtxt), "qh": _hindi(qtxt)}
         for letter, txt in zip(letters, pieces[2::2]):
             rec[letter] = _english(txt)
+            rec[letter + "h"] = _hindi(txt)
         if not rec["q"] or any(not rec[x] for x in "ABCD"):
             out["problems"].append("Q.%d: sawaal ya koi option khali (Hindi-only ya image ho sakta hai)." % n)
         if n in out["questions"]:
