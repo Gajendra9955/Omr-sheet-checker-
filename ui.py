@@ -139,7 +139,7 @@ def verdict(score, total):
         pct = 100.0 * float(score) / float(total)
     except Exception:
         return ""
-    if pct >= 70:
+    if pct >= 60:
         msg = "🌟 Shandar score! Bahut badhiya."
     elif pct >= 50:
         msg = "👍 Achha prayas. Thoda aur, aap kar sakte hain."
