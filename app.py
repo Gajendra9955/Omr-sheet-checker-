@@ -1,5 +1,5 @@
 # =====================================================================
-# OMR Result Checker created by Gajendra verma
+# OMR Result Checker
 #   - OMR screenshot ya ZIP upload -> score, rank (same exam ke beech), scorecard download
 #   - Google Sheet mein result save, dashboard mein sirf masked ID aur marks
 #   - Admin panel (?admin=1): answer key, alias, dashboard, data download
@@ -36,7 +36,7 @@ import ui
 import store
 from omr import scan, evaluate, read_header, read_header_generic, pick_shift, validate_omr, images_from_zip, is_zip, MAX_FILE
 
-st.set_page_config(page_title="OMR Result Checker created by Gajendra Verma", page_icon="📝", layout="centered")
+st.set_page_config(page_title="OMR Score Calculator", page_icon="📝", layout="centered")
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 KEYFILE = os.path.join(BASE, "keys.json")
@@ -808,13 +808,6 @@ def lookup_box():
         show_ranks(data_all["groups"], rec, "lk_")
 
 
-def keyed_box(key):
-    try:
-        return st.container(key=key)
-    except TypeError:
-        return st.container()
-
-
 st.markdown(
     ui.CSS + ui.hero("📝 Answer Key Calculator", "OMR शीट अपलोड करें और तुरंत स्कोर देखें", "Created by Gajendra Verma"),
     unsafe_allow_html=True,
@@ -834,13 +827,11 @@ with tab_c:
     if not keys:
         st.warning("Abhi koi Answer Key available nahi hai. Admin se key add karwayein.")
     else:
-        with keyed_box("ak_info"):
-            st.markdown(ui.step_head(1, "अपनी जानकारी"), unsafe_allow_html=True)
-            name_in = st.text_input("**Aapka naam** (optional)", max_chars=80).strip()
-            cat_in = st.selectbox("**Category**", [PLACEHOLDER_CAT] + board.CATEGORIES)
-        with keyed_box("ak_up"):
-            st.markdown(ui.step_head(2, "OMR शीट अपलोड करें") + ui.upload_note(), unsafe_allow_html=True)
-            up = st.file_uploader("**Apni OMR ki image (JPG/PNG) ya ZIP upload karein**", type=["png", "jpg", "jpeg", "zip"])
+        st.markdown(ui.step_head(1, "अपनी जानकारी"), unsafe_allow_html=True)
+        name_in = st.text_input("**Aapka naam** (optional)", max_chars=80).strip()
+        cat_in = st.selectbox("**Category**", [PLACEHOLDER_CAT] + board.CATEGORIES)
+        st.markdown(ui.step_head(2, "OMR शीट अपलोड करें"), unsafe_allow_html=True)
+        up = st.file_uploader("**Apni OMR ki image (JPG/PNG) ya ZIP upload karein**", type=["png", "jpg", "jpeg", "zip"])
         st.markdown(ui.notice(NOTICE), unsafe_allow_html=True)
         if up is not None:
             handle_upload(up, name_in, cat_in, keys)
