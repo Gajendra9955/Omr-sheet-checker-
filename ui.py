@@ -4,23 +4,23 @@ import html
 _G = "linear-gradient(135deg,#2563eb 0%,#7c3aed 100%)"
 
 CSS = """<style>
-.ak-hero{background:%(g)s;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 8px;box-shadow:0 4px 12px rgba(79,70,229,.3)}
-.ak-hero .t{font-size:1.25rem;font-weight:800;line-height:1.2}
+.ak-hero{background:%(g)s;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 8px;box-shadow:0 6px 18px rgba(79,70,229,.35)}
+.ak-hero .t{font-size:1.2rem;font-weight:800;line-height:1.25}
 .ak-hero .s{margin-top:3px;font-size:.88rem;opacity:.95}
-.ak-hero .c{margin-top:4px;font-size:.72rem;opacity:.8}
-.ak-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
-.ak-step{display:flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(124,58,237,.09);border:1px solid rgba(124,58,237,.25);font-size:.8rem;line-height:1.2}
-.ak-st-hd{font-size:.75rem;font-weight:700;opacity:.7;margin:2px 0 4px;letter-spacing:.03em}
-.ak-steps{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
-.ak-step{display:flex;gap:5px;align-items:center;padding:3px 8px;border-radius:8px;background:rgba(124,58,237,.05);border:1px solid rgba(124,58,237,.16);font-size:.74rem;line-height:1.25;opacity:.85}
-.ak-qnum{font-weight:700;opacity:.75;font-size:.74rem}
-.ak-n{flex:0 0 24px;height:24px;border-radius:50%%;background:%(g)s;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
-.ak-warn{padding:6px 10px;border-radius:10px;background:rgba(217,119,6,.12);border:1px solid rgba(217,119,6,.4);font-weight:600;font-size:.8rem;margin:0 0 6px;line-height:1.3}
-.ak-note{padding:10px 12px;border-radius:12px;background:rgba(37,99,235,.10);border:1px solid rgba(37,99,235,.35);font-weight:700;font-size:.9rem;margin:10px 0;line-height:1.4}
-[data-testid="stFileUploaderDropzone"]{background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(124,58,237,.18));border:2px dashed #7c3aed;border-radius:14px}
-[data-testid="stFileUploaderDropzone"] button{background:linear-gradient(135deg,#2563eb,#7c3aed);border:0;font-weight:700}
-[data-testid="stFileUploaderDropzone"] button,[data-testid="stFileUploaderDropzone"] button *{color:#fff !important}
-.ak-sh{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-weight:800;font-size:1.2rem}
+.ak-hero .c{margin-top:4px;font-size:.72rem;opacity:.85}
+.ak-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.ak-step{display:flex;gap:6px;align-items:center;padding:4px 10px 4px 5px;border-radius:999px;background:rgba(124,58,237,.09);border:1px solid rgba(124,58,237,.25);line-height:1.2;font-size:.74rem}
+.ak-n{flex:0 0 26px;width:26px;height:26px;border-radius:50%%;background:%(g)s;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.ak-warn{padding:10px 12px;border-radius:12px;background:rgba(217,119,6,.12);border:1px solid rgba(217,119,6,.4);font-weight:600;margin:0 0 10px;line-height:1.35}
+.ak-sh{display:flex;align-items:center;gap:10px;margin:2px 0 6px;font-weight:800;font-size:1.25rem}
+.ak-note{padding:8px 10px;border-radius:10px;background:rgba(217,119,6,.12);border:1px solid rgba(217,119,6,.4);font-weight:700;font-size:.88rem;margin:0 0 8px;line-height:1.35}
+.ak-notice{padding:10px 12px;border-radius:10px;background:rgba(37,99,235,.10);border:1px solid rgba(37,99,235,.35);font-weight:700;font-size:.9rem;margin:10px 0;line-height:1.45}
+.st-key-ak_info,.st-key-ak_up{border:2px solid rgba(124,58,237,.55);border-radius:16px;padding:14px 14px 10px;margin:10px 0;background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(124,58,237,.10));box-shadow:0 4px 14px rgba(79,70,229,.18)}
+.st-key-ak_info label p,.st-key-ak_up label p{font-weight:800!important;font-size:1rem!important}
+.st-key-ak_up [data-testid="stFileUploaderDropzone"]{border:2px dashed #7c3aed;background:rgba(124,58,237,.10);border-radius:12px}
+.st-key-ak_up [data-testid="stFileUploaderDropzone"] button{background:%(g)s!important;color:#fff!important;border:0!important;font-weight:800!important;border-radius:999px!important;padding:8px 22px!important}
+.st-key-ak_up [data-testid="stFileUploaderDropzone"] button p,.st-key-ak_up [data-testid="stFileUploaderDropzone"] button span{color:#fff!important}
+.st-key-ak_up [data-testid="stFileUploaderDeleteBtn"] button{background:transparent!important;color:inherit!important}
 .ak-name{font-size:1.25rem;font-weight:800;margin:8px 0 6px;word-break:break-word}
 .ak-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .ak-chip{padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:600;background:rgba(37,99,235,.12);border:1px solid rgba(37,99,235,.3)}
@@ -58,8 +58,18 @@ def hero(title, subtitle, credit):
             % (_e(title), _e(subtitle), _e(credit)))
 
 
+def quick_steps():
+    steps = ["वेबसाइट से OMR (ZIP) डाउनलोड करें", "ZIP/JPEG नीचे अपलोड करें", "स्कोर देखें"]
+    rows = "".join('<div class="ak-step"><div class="ak-n">%d</div><div>%s</div></div>' % (i + 1, _e(t)) for i, t in enumerate(steps))
+    return '<div class="ak-steps">' + rows + "</div>"
+
+
+def upload_note():
+    return '<div class="ak-note">⚠️ स्क्रीनशॉट अपलोड नहीं होगा। केवल मूल ZIP फाइल या OMR शीट की JPEG फोटो ही अपलोड करें।</div>'
+
+
 def notice(text):
-    return '<div class="ak-note">%s</div>' % _e(text)
+    return '<div class="ak-notice">⚠️ %s</div>' % _e(text)
 
 
 def step_head(n, text):
@@ -95,15 +105,7 @@ def accuracy(correct, wrong, total_q=110):
 
 
 def qcard(q, text, your, your_txt, right, right_txt, kind="wrong"):
-    mine = (
-        '<span class="m">chhoda</span>'
-        if your == "-"
-        else "<b>(%s)</b> %s" % (_e(your), _e(your_txt))
-    )
+    mine = '<span class="m">chhoda</span>' if your == "-" else "<b>%s</b> %s" % (_e(your), _e(your_txt))
     cls = "ak-q sk" if kind == "skip" else "ak-q"
-    return (
-        '<div class="%s"><div class="qt">Q.%s %s</div><div class="you">Aapka jawab: %s</div>'
-        '<div class="ans">Sahi jawab: <b>(%s)</b> %s</div></div>'
-        % (cls, _e(q), _e(text), mine, _e(right), _e(right_txt))
-    )
-
+    return ('<div class="%s"><div class="qt">Q.%s %s</div><div class="you">Aapka jawab: %s</div>'
+            '<div class="ans">Sahi jawab: <b>%s</b> %s</div></div>' % (cls, _e(q), _e(text), mine, _e(right), _e(right_txt)))
